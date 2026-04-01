@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Translation Check - Exact Match Search</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .result {
+            display: none;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result.present {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+
+        .result.not-present {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+
+        .result-title {
+            font-weight: 700;
+            margin-bottom: 8px;
+            font-size: 18px;
+        }
+
+        .result-text {
+            font-size: 14px;
+            margin-top: 8px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 12px;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+
+        .result.present .status-badge {
+            background: #28a745;
+            color: white;
+        }
+
+        .result.not-present .status-badge {
+            background: #dc3545;
+            color: white;
+        }
+
+        .error {
+            display: none;
+            padding: 15px;
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            border-radius: 6px;
+            color: #721c24;
+            margin-bottom: 20px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #004085;
+        }
+
+        .search-criteria {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #555;
+            border-left: 4px solid #667eea;
+        }
+
+        .search-criteria strong {
+            color: #333;
+        }
+
+        .upload-section {
+            background: #f0f7ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #333;
+        }
+
+        .upload-section strong {
+            color: #333;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .upload-box {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .upload-btn {
+            padding: 10px 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            white-space: nowrap;
+        }
+
+        .upload-btn:hover {
+            background: #5568d3;
+        }
+
+        .file-name {
+            font-size: 13px;
+            color: #666;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 4px;
+            flex: 1;
+        }
+
+        .upload-submit {
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+        }
+
+        .upload-submit:hover {
+            background: #218838;
+        }
+
+        .small-btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            white-space: nowrap;
+        }
+
+        .upload-apply {
+            background: #28a745;
+            color: white;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .upload-apply:hover {
+            background: #218838;
+        }
+
+        .refresh-btn {
+            background: #dc3545;
+            color: white;
+            flex: 1;
+            min-width: 110px;
+        }
+
+        .refresh-btn:hover {
+            background: #c82333;
+        }
+
+        .new-sheet-btn {
+            background: #007bff;
+            color: white;
+            flex: 1;
+            min-width: 110px;
+        }
+
+        .new-sheet-btn:hover {
+            background: #0056b3;
+        }
+
+        .active-sheet-info {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #666;
+            padding: 6px 10px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            display: none;
+        }
+
+        #sheetSelector {
+            transition: border-color 0.3s;
+        }
+
+        #sheetSelector:focus {
+            outline: none;
+            border-color: #667eea !important;
+        }
+
+        #sheetSelector:hover {
+            border-color: #667eea;
+        }
+
+        .refresh-btn {
+            padding: 10px 20px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            flex: 1;
+        }
+
+        .refresh-btn:hover {
+            background: #c82333;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            max-width: 450px;
+            width: 90%;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background: #f8d7da;
+            padding: 20px;
+            border-bottom: 2px solid #dc3545;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            color: #721c24;
+            font-size: 18px;
+        }
+
+        .modal-body {
+            padding: 20px;
+            color: #333;
+        }
+
+        .modal-body p {
+            margin: 8px 0;
+            line-height: 1.5;
+        }
+
+        .modal-footer {
+            padding: 15px 20px;
+            background: #f9f9f9;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn-cancel {
+            padding: 10px 20px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-cancel:hover {
+            background: #5a6268;
+        }
+
+        .btn-confirm {
+            padding: 10px 20px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-confirm:hover {
+            background: #c82333;
+        }
+
+        .upload-message {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .upload-message.success {
+            background: #d4edda;
+            border: 1px solid #28a745;
+            color: #155724;
+        }
+
+        .upload-message.error {
+            background: #f8d7da;
+            border: 1px solid #dc3545;
+            color: #721c24;
+        }
+
+        .search-criteria strong {
+            color: #333;
+        }
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .search-history h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .history-item-search {
+            flex: 1;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .history-item-status {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .history-item-status.present {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .history-item-status.not-present {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Translation Check</h1>
+        <p class="subtitle">Search XML Message Keys</p>
+
+        <div class="search-criteria">
+            <strong>Search Rules:</strong><br>
+            ✓ Case-sensitive (exact match)<br>
+            ✓ Searches message key attributes<br>
+            ✓ Results saved to Excel (Downloads folder)
+        </div>
+
+        <div class="upload-section">
+            <strong>Upload XML File:</strong><br>
+            <div class="upload-box">
+                <input 
+                    type="file" 
+                    id="xmlFile" 
+                    accept=".xml" 
+                    style="display: none;"
+                >
+                <button class="upload-btn" onclick="document.getElementById('xmlFile').click()">
+                    📁 Choose XML File
+                </button>
+                <span id="fileName" class="file-name">No file selected</span>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="small-btn upload-apply" onclick="uploadXmlFile()">Upload & Replace</button>
+                <button class="small-btn refresh-btn" onclick="openRefreshDialog()">🔄 Refresh Excel</button>
+                <button class="small-btn new-sheet-btn" onclick="createNewSheet()">➕ New Sheet</button>
+            </div>
+            <div id="uploadMessage" class="upload-message" style="display: none;"></div>
+            
+            <div style="margin-top: 12px;">
+                <label for="sheetSelector" style="font-size: 13px; color: #333; font-weight: 600; display: block; margin-bottom: 6px;">
+                    📊 Select Sheet:
+                </label>
+                <select id="sheetSelector" onchange="switchSheet()" style="
+                    width: 100%;
+                    padding: 8px 12px;
+                    border: 2px solid #e0e0e0;
+                    border-radius: 6px;
+                    font-size: 13px;
+                    background: white;
+                    color: #333;
+                    cursor: pointer;
+                    transition: border-color 0.3s;
+                ">
+                    <option value="">Loading sheets...</option>
+                </select>
+            </div>
+            
+            <div id="activeSheetInfo" class="active-sheet-info"></div>
+        </div>
+
+        <!-- Refresh Confirmation Modal -->
+        <div id="refreshModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>⚠️ Clear Excel Data</h3>
+                </div>
+                <div class="modal-body">
+                    <p style="color: #dc3545; font-weight: 600; margin-bottom: 10px;">WARNING: This action cannot be undone!</p>
+                    <p>You are about to delete all search records from:</p>
+                    <p style="font-weight: 600; word-break: break-all; background: #f0f0f0; padding: 10px; border-radius: 4px; margin: 10px 0;">
+                        <span id="excelPath"></span>
+                    </p>
+                    <p>All previous search history will be permanently deleted.</p>
+                    <p style="margin-top: 15px; color: #555; font-size: 12px;">
+                        Are you sure you want to continue?
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-cancel" onclick="closeRefreshDialog()">Cancel</button>
+                    <button class="btn-confirm" onclick="confirmRefreshExcel()">Yes, Clear Data</button>
+                </div>
+            </div>
+        </div>
+
+        <hr style="margin: 20px 0; border: none; border-top: 1px solid #e0e0e0;">
+
+        <div class="search-box">
+            <input 
+                type="text" 
+                id="searchInput" 
+                placeholder="Enter key to search (e.g., welcome, titletext)..." 
+                autocomplete="off"
+            >
+            <button onclick="performSearch()">Search</button>
+        </div>
+
+        <div class="loading" id="loading">
+            <span class="spinner"></span>Searching...
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="result" id="result">
+            <div class="result-title" id="resultTitle"></div>
+            <div class="result-text" id="resultText"></div>
+            <div class="status-badge" id="statusBadge"></div>
+        </div>
+
+        <div class="info-box" id="infoBox" style="display: none;">
+            <strong>✓ Search complete!</strong><br>
+            Results have been appended to your Excel file in Downloads.
+        </div>
+
+        <div class="search-history" id="historySection" style="display: none;">
+            <h3>Recent Searches</h3>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <script>
+        let searchHistory = [];
+
+        // Load active sheet info on page load
+        async function loadActiveSheetInfo() {
+            try {
+                const response = await fetch('/api/get-active-sheet');
+                const data = await response.json();
+                updateActiveSheetDisplay(data.active_sheet);
+            } catch (error) {
+                console.log('Could not load active sheet info');
+            }
+        }
+
+        // Load and populate sheets dropdown
+        async function loadSheets() {
+            try {
+                const response = await fetch('/api/get-sheets');
+                const data = await response.json();
+                
+                const selector = document.getElementById('sheetSelector');
+                selector.innerHTML = '';
+                
+                // Add sheets to dropdown
+                data.sheets.forEach(sheet => {
+                    const option = document.createElement('option');
+                    option.value = sheet;
+                    option.textContent = sheet;
+                    if (sheet === data.active_sheet) {
+                        option.selected = true;
+                    }
+                    selector.appendChild(option);
+                });
+            } catch (error) {
+                console.log('Could not load sheets:', error.message);
+            }
+        }
+
+        // Switch to selected sheet
+        async function switchSheet() {
+            const selector = document.getElementById('sheetSelector');
+            const selectedSheet = selector.value;
+            
+            if (!selectedSheet) return;
+            
+            try {
+                const response = await fetch('/api/set-active-sheet', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ sheet_name: selectedSheet })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    updateActiveSheetDisplay(data.active_sheet);
+                    showUploadMessage('✓ Switched to sheet: ' + selectedSheet, 'success');
+                } else {
+                    showUploadMessage('✗ ' + data.error, 'error');
+                    loadSheets(); // Reload to reset selection
+                }
+            } catch (error) {
+                showUploadMessage('Failed to switch sheet: ' + error.message, 'error');
+                loadSheets(); // Reload to reset selection
+            }
+        }
+
+        // Update active sheet display
+        function updateActiveSheetDisplay(sheetName) {
+            const infoBox = document.getElementById('activeSheetInfo');
+            if (sheetName && sheetName !== 'Sheet') {
+                infoBox.textContent = `✅ Active: ${sheetName}`;
+                infoBox.style.display = 'block';
+            } else if (sheetName === 'Sheet') {
+                infoBox.textContent = `✅ Active: Default Sheet`;
+                infoBox.style.display = 'block';
+            } else {
+                infoBox.style.display = 'none';
+            }
+        }
+
+        // Create new sheet
+        async function createNewSheet() {
+            try {
+                const response = await fetch('/api/create-sheet', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showUploadMessage('✓ ' + data.message, 'success');
+                    updateActiveSheetDisplay(data.sheet_name);
+                    loadSheets(); // Reload sheet list
+                } else {
+                    showUploadMessage('✗ ' + data.error, 'error');
+                }
+            } catch (error) {
+                showUploadMessage('Failed to create sheet: ' + error.message, 'error');
+            }
+        }
+
+        // Handle file selection
+        document.getElementById('xmlFile').addEventListener('change', function() {
+            const fileName = this.files[0] ? this.files[0].name : 'No file selected';
+            document.getElementById('fileName').textContent = fileName;
+        });
+
+        // Open refresh confirmation dialog
+        async function openRefreshDialog() {
+            // Get Excel path from backend
+            try {
+                const response = await fetch('/api/check-files');
+                const data = await response.json();
+                document.getElementById('excelPath').textContent = data.excel_path;
+            } catch (error) {
+                document.getElementById('excelPath').textContent = '/Users/dinesh/Downloads/Translation_Check_Results.xlsx';
+            }
+            document.getElementById('refreshModal').style.display = 'flex';
+        }
+
+        // Close refresh confirmation dialog
+        function closeRefreshDialog() {
+            document.getElementById('refreshModal').style.display = 'none';
+        }
+
+        // Confirm refresh and delete Excel file
+        async function confirmRefreshExcel() {
+            closeRefreshDialog();
+            
+            try {
+                const response = await fetch('/api/refresh-excel', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showUploadMessage('✓ ' + data.message, 'success');
+                    loadSheets(); // Reload sheets after refresh
+                } else {
+                    showUploadMessage('✗ ' + data.error, 'error');
+                }
+            } catch (error) {
+                showUploadMessage('Refresh failed: ' + error.message, 'error');
+            }
+        }
+
+        // Close modal when clicking outside
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('refreshModal');
+            if (event.target === modal) {
+                closeRefreshDialog();
+            }
+        });
+
+        // Upload XML file
+        async function uploadXmlFile() {
+            const fileInput = document.getElementById('xmlFile');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showUploadMessage('Please select a file first', 'error');
+                return;
+            }
+
+            if (!file.name.endsWith('.xml')) {
+                showUploadMessage('Only XML files are allowed', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showUploadMessage('✓ ' + data.message, 'success');
+                    document.getElementById('xmlFile').value = '';
+                    document.getElementById('fileName').textContent = 'No file selected';
+                    // Clear search history when file is uploaded
+                    searchHistory = [];
+                    localStorage.setItem('searchHistory', JSON.stringify(searchHistory));
+                    updateHistoryDisplay();
+                    loadSheets(); // Reload sheets
+                } else {
+                    showUploadMessage('✗ ' + data.error, 'error');
+                }
+            } catch (error) {
+                showUploadMessage('Upload failed: ' + error.message, 'error');
+            }
+        }
+
+        // Show upload message
+        function showUploadMessage(message, type) {
+            const msgBox = document.getElementById('uploadMessage');
+            msgBox.className = `upload-message ${type}`;
+            msgBox.textContent = message;
+            msgBox.style.display = 'block';
+            
+            // Auto-hide success message after 3 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    msgBox.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        // Load search history from localStorage
+        function loadHistory() {
+            const saved = localStorage.getItem('searchHistory');
+            if (saved) {
+                searchHistory = JSON.parse(saved);
+                updateHistoryDisplay();
+            }
+        }
+
+        // Save search to history
+        function addToHistory(search, status) {
+            searchHistory.unshift({ search, status, time: new Date().toLocaleTimeString() });
+            if (searchHistory.length > 10) searchHistory.pop();
+            localStorage.setItem('searchHistory', JSON.stringify(searchHistory));
+            updateHistoryDisplay();
+        }
+
+        // Update history display
+        function updateHistoryDisplay() {
+            if (searchHistory.length === 0) {
+                document.getElementById('historySection').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('historySection').style.display = 'block';
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = searchHistory.map(item => `
+                <div class="history-item">
+                    <span class="history-item-search">${escapeHtml(item.search)}</span>
+                    <span class="history-item-status ${item.status}">
+                        ${item.status === 'present' ? '✓ Present' : '✗ Not Found'}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // Perform search
+        async function performSearch() {
+            const searchString = document.getElementById('searchInput').value.trim();
+
+            if (!searchString) {
+                showError('Please enter a key to search');
+                return;
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('infoBox').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ search_string: searchString })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    showError(data.error || 'Search failed');
+                    return;
+                }
+
+                const resultDiv = document.getElementById('result');
+                const isPresent = data.found;
+                
+                resultDiv.className = `result ${data.status}`;
+                document.getElementById('resultTitle').textContent = 
+                    isPresent ? '✓ Found!' : '✗ Not Found';
+                document.getElementById('resultText').innerHTML = 
+                    `<strong>Key:</strong> "${escapeHtml(searchString)}"<br>
+                    <strong>Status:</strong> ${data.status === 'present' ? 'PRESENT in XML' : 'NOT PRESENT in XML'}`;
+                document.getElementById('statusBadge').textContent = data.status.toUpperCase();
+
+                resultDiv.style.display = 'block';
+                document.getElementById('infoBox').style.display = 'block';
+
+                addToHistory(searchString, data.status);
+
+            } catch (error) {
+                showError('Connection error: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+
+        loadHistory();
+
+        window.addEventListener('load', async function() {
+            try {
+                const response = await fetch('/api/check-files');
+                const data = await response.json();
+                if (!data.xml_exists) {
+                    showError('⚠️ Warning: data.xml not found. Please upload an XML file to get started.');
+                }
+            } catch (error) {
+                console.log('File check skipped');
+            }
+            loadActiveSheetInfo();
+            loadSheets();
+        });
+    </script>
+</body>
+</html>

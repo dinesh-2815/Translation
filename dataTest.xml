@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalogue xml:lang="fr">
+    <message key="titletext" context="">Cummins QuickServe Online</message>
+    <message key="welcome" context="">Welcome to our service</message>
+    <message key="goodbye" context="">Goodbye</message>
+    <message key="error_404" context="">Page not found</message>
+    <message key="success" context="">Operation completed successfully</message>
+</catalogue>
